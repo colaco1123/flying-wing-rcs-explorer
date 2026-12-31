@@ -1,0 +1,14 @@
+{
+  "name": "flying-wing-rcs-explorer",
+  "private": true,
+  "description": "Physical-optics RCS explorer for flying-wing planforms and STEP models",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build:wasm": "sh native/build_wasm.sh",
+    "bench": "node bench/bench.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

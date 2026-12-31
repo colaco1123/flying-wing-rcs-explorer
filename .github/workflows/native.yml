@@ -1,0 +1,43 @@
+name: native solver
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install clang 18 and lld
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 cmake
+          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+
+      - name: Build native library and tests
+        run: |
+          cmake -S native -B build -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+
+      - name: ctest
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Rebuild po.wasm
+        run: sh native/build_wasm.sh build/po.wasm
+
+      - name: Committed po.wasm matches the sources
+        run: |
+          sha256sum po.wasm build/po.wasm
+          cmp po.wasm build/po.wasm || { echo "po.wasm is stale: run native/build_wasm.sh and commit the result"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: npm test against the rebuilt po.wasm
+        run: PO_WASM=build/po.wasm npm test
+
+      - name: Benchmark smoke run (small mesh)
+        run: node bench/bench.mjs 32 24 360 1
